@@ -1,0 +1,27 @@
+# Reverse proxy: one public origin for the dashboard, the API and the WebSocket stream, so the
+# refresh-token cookie stays first-party and SameSite=Strict. Caddy obtains TLS certificates
+# automatically when PUBLIC_HOST is a real DNS name pointing at this server.
+{$PUBLIC_HOST:localhost} {
+	encode zstd gzip
+
+	# REST API (including TradingView webhooks) and the WebSocket stream go to the backend.
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+	handle /ws/* {
+		reverse_proxy api:8000
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		-Server
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

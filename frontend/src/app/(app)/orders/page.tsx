@@ -73,7 +73,10 @@ export default function OrdersPage() {
             )}
           </Panel>
         )}
-        <NotIntegrated phase={7} what="Order placement, modification and cancellation" />
+        <NotIntegrated phase={8} what="Order placement, modification and cancellation">
+          Paper orders arrive in Phase 7 and demo-broker orders through the MT5 bridge in Phase 8. Every order will need risk-engine
+          approval first.
+        </NotIntegrated>
       </PageBody>
     </>
   );

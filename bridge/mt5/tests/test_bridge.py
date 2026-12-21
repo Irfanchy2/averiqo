@@ -106,3 +106,14 @@ def test_server_clock_conversion_handles_dst() -> None:
     assert clock.to_utc(summer_wall) == datetime(2026, 7, 15, 9, 0, tzinfo=UTC)
     assert clock.to_server(datetime(2026, 7, 15, 9, 0, tzinfo=UTC)) == datetime(2026, 7, 15, 12, 0, tzinfo=UTC)
     assert ServerClock("UTC").to_utc(winter_wall) == datetime(2026, 1, 15, 12, 0, tzinfo=UTC)
+
+
+def test_blank_optional_settings_from_env_file_are_unset(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The shipped .env.example leaves MT5_LOGIN etc. empty; that must not crash start-up.
+    monkeypatch.setenv("BRIDGE_TOKEN", "t" * 32)
+    for name in ("MT5_LOGIN", "MT5_PASSWORD", "MT5_SERVER", "MT5_PATH", "CLOCK_PROBE_SYMBOL"):
+        monkeypatch.setenv(name, "")
+    settings = BridgeSettings(_env_file=None)  # type: ignore[call-arg]
+    assert settings.mt5_login is None and settings.mt5_path is None and settings.clock_probe_symbol is None
+    monkeypatch.setenv("MT5_LOGIN", "12345678")
+    assert BridgeSettings(_env_file=None).mt5_login == 12345678  # type: ignore[call-arg]

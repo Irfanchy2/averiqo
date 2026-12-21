@@ -32,6 +32,14 @@ class BridgeSettings(BaseSettings):
     # Liquid symbol used by /v1/health to estimate the server clock offset.
     clock_probe_symbol: str | None = None
 
+    @field_validator("mt5_path", "mt5_login", "mt5_password", "mt5_server", "clock_probe_symbol", mode="before")
+    @classmethod
+    def _blank_is_unset(cls, value: object) -> object:
+        # ".env" files commonly carry "MT5_LOGIN=" for "not set"; treat blanks as None.
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
     @field_validator("allowed_ips", mode="before")
     @classmethod
     def _split(cls, value: object) -> object:
