@@ -1,0 +1,82 @@
+@import "tailwindcss";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+/* Terminal palette: near-black neutrals, hairline borders, one restrained accent (gold),
+   semantic up/down/warn colours only where they carry meaning. */
+@theme {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-bg: #0a0c0f;
+  --color-panel: #0f1216;
+  --color-panel-2: #141820;
+  --color-hover: #181d25;
+  --color-line: #1e242d;
+  --color-line-strong: #2b333e;
+  --color-fg: #d8dee6;
+  --color-muted: #8b95a3;
+  --color-dim: #5e6876;
+  --color-accent: #cfa64a;
+  --color-accent-dim: #3a3020;
+  --color-up: #2db37a;
+  --color-up-dim: #10301f;
+  --color-down: #e5534b;
+  --color-down-dim: #3a1716;
+  --color-warn: #d99b2b;
+  --color-warn-dim: #35270f;
+  --color-info: #5a9fd6;
+  --color-info-dim: #13263a;
+
+  --radius-sm: 3px;
+  --radius-md: 4px;
+}
+
+@layer base {
+  html,
+  body {
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  * {
+    border-color: var(--color-line);
+  }
+  ::selection {
+    background: var(--color-accent-dim);
+  }
+  :focus-visible {
+    outline: 1px solid var(--color-accent);
+    outline-offset: 1px;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-line-strong);
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+@utility label {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-dim);
+  font-weight: 500;
+}

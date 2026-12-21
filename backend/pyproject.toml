@@ -1,0 +1,76 @@
+[project]
+name = "averiqo"
+version = "0.1.0"
+description = "Averiqo: risk-controlled, explainable AI-assisted trading platform (backend modular monolith)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "pydantic[email]>=2.8",
+    "pydantic-settings>=2.4",
+    "sqlalchemy[asyncio]>=2.0.30",
+    "asyncpg>=0.29",
+    "alembic>=1.13",
+    "argon2-cffi>=23.1",
+    "pyjwt>=2.9",
+    "pyotp>=2.9",
+    "cryptography>=43",
+    "httpx>=0.27",
+    "redis>=5.0",
+    "structlog>=24.1",
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "tzdata>=2024.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.6",
+    "mypy>=1.11",
+]
+
+[project.scripts]
+averiqo = "averiqo.cli:main"
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/averiqo"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+markers = [
+    "integration: requires PostgreSQL (TEST_DATABASE_URL) and optionally Redis",
+]
+filterwarnings = ["error::pytest.PytestUnraisableExceptionWarning"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF", "DTZ", "BLE"]
+ignore = ["S101", "B008", "RUF012", "RUF100"]
+
+[tool.ruff.lint.per-file-ignores]
+# "token_type" / "bridge_token" are identifiers, not hard-coded secrets.
+"src/averiqo/core/security/tokens.py" = ["S105"]
+"src/averiqo/modules/auth/*.py" = ["S105", "S106"]
+"src/averiqo/modules/brokers/service.py" = ["S105"]
+"tests/**" = ["S105", "S106", "S311", "DTZ001"]
+"migrations/**" = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+ignore_missing_imports = true

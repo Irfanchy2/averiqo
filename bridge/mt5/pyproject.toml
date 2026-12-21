@@ -1,0 +1,25 @@
+[project]
+name = "averiqo-mt5-bridge"
+version = "0.1.0"
+description = "Read-only HTTP bridge between the Averiqo backend and a MetaTrader 5 terminal (Windows)"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "pydantic-settings>=2.2",
+    "tzdata>=2024.1",
+    "MetaTrader5>=5.0.45; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "httpx>=0.27"]
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["averiqo_mt5_bridge"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
