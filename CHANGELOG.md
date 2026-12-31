@@ -2,6 +2,44 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-31
+
+Phase 2 (market analysis engine). The engine describes the market. It does not decide or trade, and no trading mode unlocks in this release.
+
+### Added
+
+**Analysis engine** (`modules/analysis`, engine version 0.2.0)
+- Indicators on closed candles: SMA, EMA, Wilder RMA, RSI, ATR, DMI/ADX, MACD, Bollinger Bands, VWAP anchored per trading day (intraday) or week (D1), and classic, Fibonacci and Camarilla pivots from completed D1/W1 candles.
+- Market structure, with every term defined precisely:
+  - Fractal swings, with sweep vs run decided by the close.
+  - BOS and CHoCH on candle closes.
+  - Order blocks with mitigation and invalidation.
+  - Fair value gaps with consequent encroachment and fill tracking.
+  - Equal highs and lows, buy-side and sell-side liquidity, MSNR A/V levels (fresh, tested, broken), and the dealing range with premium, discount and equilibrium.
+- Every event records when it became knowable (`confirmed_at` and lifecycle timestamps), so the state at any past time can be reconstructed exactly.
+- Regime classification with reasons: trending up or down, ranging, high volatility, illiquid, transitional, insufficient data.
+- Bias per timeframe (structure plus EMA), and weighted W1 → M1 alignment that excludes timeframes without enough data instead of estimating them.
+- Analysis API: `GET /analysis/engine`, `/analysis/mtf` and `/analysis/timeframe`, all point-in-time through `as_of`. Responses carry the engine version, a parameter hash and a SHA-256 fingerprint of the input candles. Stale and missing data is reported as warnings.
+- Analysis snapshots (migration `0002`): immutable stored results with an input fingerprint and result hash. Verification reports `reproduced`, `input_changed`, `engine_changed` or `repainted`. Creating one is audited.
+
+**Dashboard**
+- Multi-Timeframe Analysis page:
+  - Live or point-in-time view, with the alignment score and data warnings.
+  - Alignment matrix (status, bias, structure, EMA, regime, zone, last break, RSI, ADX).
+  - Per-timeframe regime reasons, live levels and indicators.
+  - Pivot table, and snapshots with Verify.
+- Market Terminal overlays: EMA 20/50/200, Bollinger, VWAP, BOS/CHoCH, order blocks, fair value gaps, liquidity and sweeps, MSNR levels and D1 pivots. The analysis panel replaces the earlier placeholder.
+
+**Quality and docs**
+- 86 new tests:
+  - Hand-worked and independent reference values for every indicator, and hand-labelled structure fixtures.
+  - No-repaint tests at many cut points, look-ahead tests that rewrite future candles in memory and in PostgreSQL, and determinism tests.
+  - Snapshot lifecycle and permission tests.
+- New `docs/ANALYSIS_ENGINE.md`. Architecture, database, API and roadmap documentation updated.
+
+### Changed
+- The `indicator_values`, `structure_events` and `market_regimes` tables planned for Phase 2 were not created. The analysis is computed on demand from candles, and snapshots store results that must be kept.
+
 ## [0.1.0] - 2026-12-21
 
 Phase 1 (foundation). No component can place, modify or close orders in this release.

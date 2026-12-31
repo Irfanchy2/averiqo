@@ -1,19 +1,22 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import * as React from "react";
 
 import { CandleChart } from "@/components/chart/candle-chart";
-import { ErrorNote, NotIntegrated } from "@/components/shell/page";
+import { ErrorNote } from "@/components/shell/page";
 import { Badge, Dot } from "@/components/ui/badge";
 import { Panel, PanelBody, PanelHeader } from "@/components/ui/card";
 import { Select } from "@/components/ui/input";
 import { Empty } from "@/components/ui/table";
+import { biasTone, REGIME_LABEL, regimeTone, type TimeframeDetailResponse, useMtf, useTimeframeDetail } from "@/lib/analysis";
 import { api, errorMessage } from "@/lib/api";
 import { ageSeconds, useNow } from "@/lib/clock";
 import { fmtAge, fmtDateTime, fmtDecimal, fmtNum } from "@/lib/format";
 import { useDisplayTz, useInstruments } from "@/lib/queries";
 import { useStreamState } from "@/lib/stream";
+import { buildOverlay, DEFAULT_OVERLAYS, OVERLAYS, type OverlayKey } from "@/lib/overlays";
 import type { CandlesResponse, Instrument, Quote } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -56,6 +59,19 @@ export default function MarketPage() {
     enabled: available.length > 0,
     refetchInterval: 30_000,
   });
+
+  const [overlays, setOverlays] = React.useState<ReadonlySet<OverlayKey>>(() => new Set(DEFAULT_OVERLAYS));
+  const analysis = useTimeframeDetail(symbol, activeSource, tf, available.length > 0);
+  const mtf = useMtf(symbol, activeSource, null, available.length > 0 && overlays.has("pivots"));
+  const dailyPivots = mtf.data?.pivots.find((p) => p.period === "D1");
+  const overlay = React.useMemo(() => buildOverlay(analysis.data, overlays, dailyPivots), [analysis.data, overlays, dailyPivots]);
+  const toggle = (key: OverlayKey) =>
+    setOverlays((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
 
   const rows = candles.data?.candles ?? [];
   const last = rows.at(-1);
@@ -136,6 +152,27 @@ export default function MarketPage() {
           </div>
         </div>
 
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-line px-4 py-1.5" aria-label="Chart overlays">
+          <span className="label mr-1">Overlays</span>
+          {OVERLAYS.map((o) => (
+            <button
+              key={o.key}
+              type="button"
+              aria-pressed={overlays.has(o.key)}
+              onClick={() => toggle(o.key)}
+              className={cn(
+                "h-6 rounded-sm border px-2 text-[11px] transition-colors",
+                overlays.has(o.key) ? "border-accent/50 bg-accent-dim text-accent" : "border-line text-muted hover:text-fg",
+              )}
+            >
+              {o.label}
+            </button>
+          ))}
+          <span className="ml-auto text-[10.5px] text-dim">
+            {analysis.isFetching ? "analysing…" : analysis.error ? `analysis unavailable: ${errorMessage(analysis.error)}` : "closed candles only"}
+          </span>
+        </div>
+
         <div className="relative min-h-[360px] flex-1">
           {candles.error ? (
             <div className="p-4">
@@ -148,7 +185,7 @@ export default function MarketPage() {
               </Empty>
             </div>
           ) : rows.length ? (
-            <CandleChart candles={rows} digits={instrument?.digits ?? 2} tz={tz} intraday={!["D1", "W1"].includes(tf)} />
+            <CandleChart candles={rows} digits={instrument?.digits ?? 2} tz={tz} intraday={!["D1", "W1"].includes(tf)} overlay={overlay} />
           ) : (
             <div className="p-6">
               <Empty>{candles.isLoading ? "Loading candles…" : `No ${tf} candles from ${activeSource}.`}</Empty>
@@ -180,18 +217,63 @@ export default function MarketPage() {
               <p className="pt-1 text-[10.5px] leading-snug text-dim">Broker specs override these once symbols are synced from MT5.</p>
             </PanelBody>
           </Panel>
-          <Panel>
-            <PanelHeader title="Analysis" />
-            <PanelBody>
-              <NotIntegrated phase={2} what="Structure, liquidity, indicators and regime overlays">
-                Market-structure detection (BOS/CHoCH, order blocks, FVGs, liquidity) and indicators arrive in Phase 2, built on
-                closed candles only. Nothing is drawn until it exists.
-              </NotIntegrated>
-            </PanelBody>
-          </Panel>
+          <AnalysisPanel data={analysis.data} digits={instrument?.digits ?? 2} tz={tz} loading={analysis.isLoading} />
         </div>
       </section>
     </div>
+  );
+}
+
+function AnalysisPanel({
+  data,
+  digits,
+  tz,
+  loading,
+}: {
+  data: TimeframeDetailResponse | undefined;
+  digits: number;
+  tz: string;
+  loading: boolean;
+}) {
+  const a = data?.detail.analysis;
+  const lb = a?.structure.last_break;
+  const dr = a?.structure.dealing_range;
+  return (
+    <Panel>
+      <PanelHeader
+        title="Analysis"
+        meta={a ? `${a.timeframe} · engine ${data?.engine_version}` : undefined}
+        actions={
+          <Link href="/mtf" className="text-[11px] text-accent hover:underline">
+            Multi-timeframe →
+          </Link>
+        }
+      />
+      <PanelBody className="space-y-1 text-[12px]">
+        {!a ? (
+          <p className="text-[11.5px] text-dim">{loading ? "Analysing closed candles…" : "No analysis for this series."}</p>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center gap-1.5 pb-1">
+              <Badge tone={regimeTone(a.regime.label)}>{REGIME_LABEL[a.regime.label]}</Badge>
+              <Badge tone={biasTone(a.bias.bias)}>
+                bias {a.bias.bias}
+                {a.bias.strength !== "none" ? ` · ${a.bias.strength}` : ""}
+              </Badge>
+            </div>
+            <Row k="Structure / EMA" v={`${a.structure.trend} / ${a.bias.ema}`} />
+            <Row k="Last break" v={lb ? `${lb.kind} ${lb.direction} @ ${fmtNum(lb.level, digits)}` : "none"} />
+            <Row k="Dealing range" v={dr ? `${dr.zone} (${Math.round(dr.position * 100)}%)` : "—"} />
+            <Row
+              k="RSI · ADX · ATR"
+              v={`${fmtNum(a.indicators.rsi, 1)} · ${fmtNum(a.indicators.adx, 1)} · ${fmtNum(a.indicators.atr, digits)}`}
+            />
+            <Row k="Known at" v={fmtDateTime(a.known_at, tz)} />
+            <p className="pt-1 text-[10.5px] leading-snug text-dim">{a.regime.reasons.join("; ")}</p>
+          </>
+        )}
+      </PanelBody>
+    </Panel>
   );
 }
 

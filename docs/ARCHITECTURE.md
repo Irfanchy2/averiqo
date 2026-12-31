@@ -44,7 +44,7 @@
 | `modules/brokers` | Broker connections, the MT5 bridge client, symbol sync, account snapshots and P&L windows, read-only positions/orders/deals | 1 |
 | `modules/webhooks` | TradingView alert intake (untrusted) | 1 |
 | `modules/sessions` | Session clock API | 1 |
-| `modules/analysis` | Indicators, structure (BOS/CHoCH, order blocks, FVGs, liquidity), MTF alignment, regime | 2 |
+| `modules/analysis` | Indicators, market structure (swings, BOS/CHoCH, order blocks, FVGs, liquidity, MSNR), regime, MTF alignment, immutable snapshots. See [ANALYSIS_ENGINE.md](ANALYSIS_ENGINE.md) | 2 |
 | `modules/decision`, `modules/strategies`, `modules/agents` | Setup score, BUY/SELL/WAIT/NO TRADE/CLOSE/MODIFY/EMERGENCY HALT decisions, strategy versions, AI reports | 3 |
 | `modules/news` | Calendar, headlines, news-protection windows | 4 |
 | `modules/risk` | Deterministic risk checks and position sizing | 5 |
@@ -82,14 +82,21 @@ Module rules: routers depend on services and services on repositories and models
 - **Dukascopy**: fetched one UTC day at a time. Prices are decoded with a per-instrument point divisor and rejected if they fall outside the instrument's sanity range. Days are committed individually, and a retried job skips days already covered.
 - **Aggregation**: M1 is aggregated to M5–W1 using each instrument's day boundary.
 - **Completeness**: an aggregated candle is *complete* only if its period has closed **and** every UTC day it spans is covered. A candle over missing data is never presented as final.
-- **No look-ahead**: `GET /market-data/candles?as_of=…` returns only candles that had closed by `as_of`. Analysis and backtests will use this path exclusively.
+- **No look-ahead**: `GET /market-data/candles?as_of=…` returns only candles that had closed by `as_of`. The analysis engine reads only through this path, with `only_complete=true`. Backtests will too.
 - **Freshness**: a live quote is stale after 15 s while the market is open. Stale or missing data blocks trading in modes that trade.
+
+## Analysis engine
+
+- **Pure core**: `indicators.py`, `structure.py`, `regime.py`, `engine.py` and `mtf.py` are numpy functions with no I/O, clock or randomness. `service.py` loads candles point-in-time and `router.py` serves them.
+- **Knowable time**: every structure event and lifecycle fact carries the close time of the candle that made it knowable, and `StructureEvents.as_of(t)` reconstructs what was known at `t`. Tests assert that analysing a prefix equals clipping the full result.
+- **Provenance**: every response includes the engine version, a parameter hash and a SHA-256 fingerprint of the input candles. Snapshots add a result hash and can be re-verified at any time.
+- **Not a decision**: the engine never reads or changes modes, risk settings or orders. `analysis_engine` stays out of the implemented components until Phase 3 completes it, so no trading mode unlocks on it.
 
 ## Frontend (`frontend/`)
 
 - **Stack**: Next.js App Router, TypeScript (strict), Tailwind v4, hand-written shadcn-style primitives (Radix), TanStack Query, Lightweight Charts, IBM Plex fonts.
 - **Backend access**: the browser talks only to its own origin. `/api/*` and `/ws/*` are proxied, by Caddy in production or by Next rewrites in development. No secret or API key ever reaches the browser.
-- **Pages**: overview, market terminal, broker connections, market data, instruments, system settings, audit logs, active positions, pending orders and trading history are functional. The remaining modules show what they will do, what they depend on and what blocks them.
+- **Pages**: overview, market terminal (with analysis overlays), multi-timeframe analysis, broker connections, market data, instruments, system settings, audit logs, active positions, pending orders and trading history are functional. The remaining modules show what they will do, what they depend on and what blocks them.
 
 ## Folder structure
 

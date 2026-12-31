@@ -48,15 +48,22 @@ Each row's `hash` is SHA-256 over the canonical JSON of the row plus the previou
 | `account_snapshots` | `id`, index (`broker_connection_id`, `ts`) | Balance, equity, margin, free margin, margin level and floating P&L over time. Used for daily, weekly and monthly P&L and drawdown |
 | `tradingview_alerts` | `id` | Raw alert payload (passphrase removed), source IP, status. **Untrusted data** |
 
+## Phase 2 tables
+
+Migration `0002` adds one table and changes nothing in the Phase 1 tables.
+
+| Table | Key | Purpose |
+| --- | --- | --- |
+| `analysis_snapshots` | `id` uuid, index (`instrument_id`, `as_of`) | Frozen multi-timeframe result: source, `as_of`, engine version, parameters and their hash, SHA-256 `input_fingerprint` of every candle used, the result JSON and its SHA-256 `result_hash`, note, creator. The trigger `analysis_snapshots_no_update` rejects UPDATE. `instrument_id` is `ON DELETE RESTRICT` |
+
+Indicators and structure events are computed on demand from stored candles, which takes about 20 ms per timeframe over 600 candles. They are not cached in tables. The `indicator_values`, `structure_events` and `market_regimes` tables planned for Phase 2 were therefore not created. A snapshot stores the exact result whenever one must be kept, for example as the input to a decision. A cache will be added only if measurements call for it, and it will be keyed by engine version and parameter hash.
+
 ## Planned tables (later phases)
 
-These are design targets. They will be added by new migrations, without altering Phase 1 data.
+These are design targets. They will be added by new migrations, without altering existing data.
 
 | Phase | Table | Purpose |
 | --- | --- | --- |
-| 2 | `indicator_values` (hypertable) | Cached indicator series per instrument, timeframe and parameter set |
-| 2 | `structure_events` | BOS/CHoCH, order blocks, FVGs, liquidity sweeps, with the candle range and `as_of` they were derived at |
-| 2 | `market_regimes` | Regime classification per instrument and timeframe over time |
 | 3 | `strategies`, `strategy_versions` | Immutable versioned strategy definitions and parameters |
 | 3 | `setups` | Candidate setups with score breakdown, entry, stop, targets and invalidation |
 | 3 | `decisions` | Every decision (BUY/SELL/WAIT/NO TRADE/CLOSE/MODIFY/EMERGENCY HALT) with its inputs snapshot, reasoning and model/agent provenance |

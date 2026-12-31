@@ -15,7 +15,7 @@ const config = {
     "Evidence links to the exact candles and events used — no hidden inputs"
   ],
   "dependsOn": [
-    "Phase 2 analysis engine (structure, indicators, regime)",
+    "Phase 2 analysis engine (structure, indicators, regime): available on the Multi-Timeframe page",
     "Phase 4 news/calendar for the news-risk component"
   ]
 };

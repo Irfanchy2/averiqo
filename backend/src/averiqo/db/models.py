@@ -1,5 +1,6 @@
 """Import every model so Alembic and metadata.create_all see the full schema."""
 
+from averiqo.modules.analysis.models import AnalysisSnapshot
 from averiqo.modules.audit.models import AuditLog
 from averiqo.modules.auth.models import RefreshToken, User
 from averiqo.modules.brokers.models import AccountSnapshot, BrokerConnection, BrokerSymbol
@@ -10,6 +11,7 @@ from averiqo.modules.webhooks.models import TradingViewAlert
 
 __all__ = [
     "AccountSnapshot",
+    "AnalysisSnapshot",
     "AuditLog",
     "BrokerConnection",
     "BrokerSymbol",

@@ -19,6 +19,7 @@ from averiqo.core.errors import DomainError
 from averiqo.core.security.ratelimit import InMemoryRateLimiter, RedisRateLimiter
 from averiqo.db.session import get_database
 from averiqo.logging import configure_logging, get_logger
+from averiqo.modules.analysis.router import router as analysis_router
 from averiqo.modules.audit.router import router as audit_router
 from averiqo.modules.auth.router import router as auth_router
 from averiqo.modules.auth.router import users_router
@@ -123,6 +124,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         system_router,
         instruments_router,
         marketdata_router,
+        analysis_router,
         brokers_router,
         sessions_router,
         audit_router,

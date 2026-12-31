@@ -15,7 +15,7 @@ const config = {
     "Requires risk-engine approval before any order in paper/demo/live modes"
   ],
   "dependsOn": [
-    "Phase 2 analysis",
+    "Phase 2 analysis (available)",
     "Phase 3 decision engine",
     "Phase 5 risk engine"
   ]

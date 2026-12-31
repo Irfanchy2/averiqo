@@ -4,7 +4,7 @@ A disciplined, explainable, risk-controlled trading platform for XAUUSD, metals,
 
 Averiqo is built as a set of deterministic engines (data, analysis, decision, risk, execution) with AI in an advisory role. It is not an AI that places trades on predictions. Capital preservation, execution reliability and evidence come first. Live trading is disabled by default and needs several independent gates before it can be turned on.
 
-> **Status: Phase 1 of 10 (foundation).** Phase 1 covers the platform architecture, the database, authentication and security, market data, the read-only broker bridge and the dashboard. **No component can place, modify or close orders yet.** Pages for later phases say so explicitly. They never show sample, mock or simulated numbers.
+> **Status: Phase 2 of 10 (market analysis engine).** Phase 1 covers the platform architecture, the database, authentication and security, market data, the read-only broker bridge and the dashboard. Phase 2 adds the point-in-time analysis engine: indicators, market structure, regime, multi-timeframe alignment, snapshots, the Multi-Timeframe page and chart overlays. **No component can place, modify or close orders yet.** Pages for later phases say so explicitly. They never show sample, mock or simulated numbers.
 
 ## What works today
 
@@ -15,9 +15,10 @@ Averiqo is built as a set of deterministic engines (data, analysis, decision, ri
 | Safety controls | Operating modes `analysis → paper → demo_autonomous → live_autonomous`, gated on implemented engines. `ALLOW_LIVE_TRADING=false` by default. Always-visible emergency stop. Resuming needs admin + MFA |
 | Instruments | Registry of all 11 instruments with contract specs, market-hours templates, day boundaries, correlation groups, data-source mappings and broker symbol aliases (e.g. `XAUUSDm` on Exness) |
 | Market data | Dukascopy historical import (minute candles, optional spread), aggregation to M5–W1, per-day coverage tracking, point-in-time (`as_of`) queries that prevent look-ahead, freshness monitoring, live quote cache |
+| Analysis | Point-in-time engine on closed candles: EMA/RSI/ATR/ADX/MACD/Bollinger/VWAP/pivots, swings, BOS/CHoCH, order blocks, fair value gaps, liquidity and sweeps, equal highs/lows, MSNR levels, premium/discount, regime and W1→M1 alignment. No-repaint and look-ahead tests, immutable snapshots with re-verification |
 | Broker | Read-only MT5 bridge (Windows service) and backend client: health, account, symbol specs, quotes, positions, orders and deals. Demo/real environment mismatch is detected and blocked |
 | TradingView | Webhook intake with passphrase and IP allowlist. Alerts are stored as **untrusted** signals and never executed |
-| Dashboard | Terminal-style Next.js UI: overview, market terminal (Lightweight Charts), brokers, market data, instruments, settings (modes, MFA, users, display time zone), audit log, read-only positions/orders/history, and honest placeholders for the remaining modules |
+| Dashboard | Terminal-style Next.js UI: overview, market terminal (Lightweight Charts with analysis overlays), multi-timeframe analysis, brokers, market data, instruments, settings (modes, MFA, users, display time zone), audit log, read-only positions/orders/history, and honest placeholders for the remaining modules |
 
 ## Repository layout
 
@@ -71,7 +72,8 @@ Integration tests run against a real PostgreSQL and Redis. Where tests need mark
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md): modules, data flow, security model, trading-safety design
-- [Database](docs/DATABASE.md): Phase 1 schema and tables planned for later phases
+- [Analysis engine](docs/ANALYSIS_ENGINE.md): exact indicator, structure, regime and alignment definitions, plus the no-repaint guarantees
+- [Database](docs/DATABASE.md): current schema and tables planned for later phases
 - [Environment variables](docs/ENVIRONMENT.md)
 - [External integrations and blockers](docs/EXTERNAL_INTEGRATIONS.md): what MT5/Exness, TradingView, Dukascopy and news providers can and cannot do
 - [Strategy and risk rules](docs/STRATEGY_AND_RISK_RULES.md)

@@ -1,12 +1,12 @@
 # Roadmap
 
-Each phase ends with acceptance tests that run in CI. A trading mode unlocks only when every component it needs is implemented and verified (`backend/src/averiqo/modules/system/capabilities.py`). The UI shows a phase badge (`P2`, `P3`, …) on every page that is not built yet.
+Each phase ends with acceptance tests that run in CI. A trading mode unlocks only when every component it needs is implemented and verified (`backend/src/averiqo/modules/system/capabilities.py`). The UI shows a phase badge (`P3`, `P4`, …) on every page that is not built yet.
 
 | Phase | Name | Unlocks component | Status |
 | --- | --- | --- | --- |
 | 1 | Foundation | `market_data`, `auth_audit` | **Done** |
-| 2 | Market analysis engine | `analysis_engine` (part 1) | Next |
-| 3 | Decision engine, strategies and AI reports | `analysis_engine` (complete) | Planned |
+| 2 | Market analysis engine | `analysis_engine` (part 1) | **Done** |
+| 3 | Decision engine, strategies and AI reports | `analysis_engine` (complete) | Next |
 | 4 | News, calendar and news protection | `news_protection` | Planned (blocked on a data licence) |
 | 5 | Risk engine and position sizing | `risk_engine` | Planned |
 | 6 | Backtesting lab | `backtesting` | Planned |
@@ -30,15 +30,16 @@ Each phase ends with acceptance tests that run in CI. A trading mode unlocks onl
 - [x] Dashboard foundation: shell with emergency stop, overview, market terminal, brokers, data, instruments, settings, audit, read-only trading views
 - [x] Tests (unit and integration on real PostgreSQL and Redis), CI, Docker Compose, documentation
 
-## Phase 2: Market analysis engine
+## Phase 2: Market analysis engine (done)
 
-**Milestones**
-1. Indicator library on stored candles: EMA/SMA, RSI, ATR, ADX, MACD, Bollinger, VWAP (session-anchored), pivots. Vectorised, and every function tested against reference values.
-2. Market structure: swing detection, BOS/CHoCH, premium/discount, equal highs and lows, liquidity pools and sweeps, order blocks, fair value gaps, MSNR levels. Defined precisely in code and computed only from **closed** candles.
-3. Multi-timeframe alignment W1 → M1, and regime classification (trend, range, high-volatility, illiquid).
-4. Analysis API and Multi-Timeframe page with overlays on the chart.
+- [x] Indicator library on stored candles: EMA/SMA, RSI, ATR, ADX/DMI, MACD, Bollinger, VWAP (anchored per trading day or week), classic/Fibonacci/Camarilla pivots. Vectorised, and every function tested against hand-worked values and independent references
+- [x] Market structure: swings and sweeps, BOS/CHoCH, premium/discount, equal highs and lows, liquidity pools, order blocks, fair value gaps, MSNR levels. Each is defined precisely in code and [ANALYSIS_ENGINE.md](ANALYSIS_ENGINE.md), and computed only from **closed** candles
+- [x] Multi-timeframe alignment W1 → M1 and regime classification (trending, ranging, high volatility, illiquid, transitional, insufficient data)
+- [x] Analysis API, immutable snapshots with verification, Multi-Timeframe page and chart overlays
 
-**Acceptance:** determinism tests (same input gives the same output); no-repaint tests (outputs at `as_of = t` never change when later data arrives); look-ahead tests on shifted data.
+**Acceptance (met):** determinism tests; no-repaint tests on indicators, structure and the full engine, and through the API with data imported after `as_of`; look-ahead tests that rewrite future candles in memory and in the database.
+
+**Deferred:** MSNR gap levels and QM patterns, OTE zones, breaker blocks, and a persistent indicator cache (see [DATABASE.md](DATABASE.md)).
 
 ## Phase 3: Decision engine, strategies and AI reports
 

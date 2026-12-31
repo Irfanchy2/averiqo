@@ -37,7 +37,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/", label: "Overview", icon: LayoutDashboard },
       { href: "/market", label: "Market Terminal", icon: CandlestickChart },
       { href: "/analysis", label: "AI Market Analysis", icon: Brain, phase: 3 },
-      { href: "/mtf", label: "Multi-Timeframe", icon: Layers, phase: 2 },
+      { href: "/mtf", label: "Multi-Timeframe", icon: Layers },
       { href: "/calendar", label: "Economic Calendar", icon: CalendarClock, phase: 4 },
       { href: "/news", label: "News Intelligence", icon: Newspaper, phase: 4 },
     ],
